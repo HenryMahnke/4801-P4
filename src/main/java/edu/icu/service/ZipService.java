@@ -29,13 +29,7 @@ public class ZipService {
      */
     public int importRosterZip(String zipFilePath) throws IOException {
         Path zipPath = Paths.get(zipFilePath.trim());
-        /*
         if (!Files.exists(zipPath)) {
-            throw new FileNotFoundException("Roster ZIP file not found: " + zipFilePath);
-        }
-        */
-
-        if (true) {
             throw new FileNotFoundException("Roster ZIP file not found: " + zipFilePath);
         }
 
