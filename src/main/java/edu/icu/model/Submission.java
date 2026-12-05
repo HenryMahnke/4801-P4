@@ -34,5 +34,7 @@ public class Submission {
                 id, studentId, status, matchScore,
                 (overrideReason == null || overrideReason.isEmpty() ? "N/A" : overrideReason),
                 timestamp);
+        // override reason is null or the override reason is empty, then should print N/A else it should return the override reason
+        // but it doesn't seem thats the case... it actually does appear in view logs, but not in the ocs report
     }
 }

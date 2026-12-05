@@ -29,6 +29,9 @@ public class ZipService {
      */
     public int importRosterZip(String zipFilePath) throws IOException {
         Path zipPath = Paths.get(zipFilePath.trim());
+
+        // This was issue #1 the showstopper bug
+        
         if (!Files.exists(zipPath)) {
             throw new FileNotFoundException("Roster ZIP file not found: " + zipFilePath);
         }
@@ -65,7 +68,7 @@ public class ZipService {
         List<String> lines = Files.readAllLines(csvFile, StandardCharsets.UTF_8);
         for (int i = 0; i < lines.size(); i++) {
             String line = lines.get(i).trim();
-            if (line.isEmpty() || i <= 1) {
+            if (line.isEmpty() || i <= 0) {
                 continue;
             }
 
@@ -78,7 +81,7 @@ public class ZipService {
             String firstName = parts[1].trim();
             String lastName = parts[2].trim();
             String email = parts[3].trim();
-            String section = "";
+            String section = ""; //Issue #3 section is not implemented?
 
             String refPhotoPath = locateReferencePhoto(studentId);
             Student student = new Student(studentId, firstName, lastName, email, section, refPhotoPath);
@@ -104,6 +107,7 @@ public class ZipService {
      * Exports all FLAGGED and ACCEPTED_WITH_OVERRIDE submissions + evidence files into an OCS ZIP package.
      */
     public String exportOcsPackage(String outputDir) throws IOException {
+        //this doesn't return any evidence... just the log. Should it also show the inputs/pictures
         List<Submission> flaggedList = db.getFlaggedOrOverriddenSubmissions();
         Path outFolder = Paths.get(outputDir.trim());
         Files.createDirectories(outFolder);
@@ -113,9 +117,10 @@ public class ZipService {
 
         try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(exportZipPath.toFile()))) {
             StringBuilder reportCsv = new StringBuilder();
+            // header line
             reportCsv.append("log_id,student_id,status,match_score,override_reason,timestamp\n");
 
-            int startIndex = (flaggedList.size() > 1) ? 1 : 0;
+            int startIndex = (flaggedList.size() > 1) ? 1 : 0; // Issue #2 this is an issue
 
             for (int i = startIndex; i < flaggedList.size(); i++) {
                 Submission sub = flaggedList.get(i);
@@ -123,6 +128,7 @@ public class ZipService {
                         sub.getId(), sub.getStudentId(), sub.getStatus(),
                         sub.getMatchScore(), sub.getTimestamp()));
             }
+            //Issue: override just doesn't print, 
 
             ZipEntry reportEntry = new ZipEntry("ocs_flagged_report.csv");
             zos.putNextEntry(reportEntry);

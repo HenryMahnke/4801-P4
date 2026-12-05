@@ -75,7 +75,8 @@ public class Main {
             System.out.println("NO MATCH: No student found matching '" + query + "'.");
             return;
         }
-
+        // when type in last name, no beans 
+        // when type in alice, doesn't prompt to disambiguate
         Student selectedStudent;
         if (matches.size() == 1) {
             selectedStudent = matches.get(0);
@@ -108,6 +109,7 @@ public class Main {
             System.out.print("Image file not found. Would you like to retry entering the path? (y/n): ");
             String retry = scanner.nextLine().trim().toLowerCase();
             if (retry.equals("y")) {
+                // Issue # 7, retries never work, likely a change case to add retry
                 System.out.println("Retry unavailable in current session. Exiting intake...");
             }
             return;
@@ -128,9 +130,11 @@ public class Main {
             if (overrideChoice.equals("y")) {
                 System.out.print("Enter mandatory override justification reason: ");
                 String reason = scanner.nextLine().trim();
+                // Issue #5 you can just enter nothing but it's supposed to be mandatory
                 int logId = db.logSubmission(selectedStudent.getStudentId(), "ACCEPTED_WITH_OVERRIDE", score, reason, liveImagePath);
                 System.out.println("OVERRIDE LOGGED -> Submission ACCEPTED_WITH_OVERRIDE (Log #" + logId + ").");
             } else {
+                //issue #6? potentially, if you don't answer no it still defaults to the no case, instead of having invalid input
                 int logId = db.logSubmission(selectedStudent.getStudentId(), "FLAGGED", score, "Operator declined override", liveImagePath);
                 System.out.println("SUBMISSION FLAGGED -> Logged for OCS review (Log #" + logId + ").");
             }
