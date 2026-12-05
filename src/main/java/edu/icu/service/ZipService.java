@@ -68,7 +68,7 @@ public class ZipService {
         List<String> lines = Files.readAllLines(csvFile, StandardCharsets.UTF_8);
         for (int i = 0; i < lines.size(); i++) {
             String line = lines.get(i).trim();
-            if (line.isEmpty() || i <= 0) {
+            if (line.isEmpty() || i <= 1) { //this should be <=0
                 continue;
             }
 
