@@ -47,6 +47,7 @@ public class ImageMatchService {
             }
 
             double rawScore = (double) matchingBytes / maxLen;
+            // rounded maybe sus?
             return Math.round(rawScore * 100.0) / 100.0;
         } catch (IOException e) {
             return 0.0;

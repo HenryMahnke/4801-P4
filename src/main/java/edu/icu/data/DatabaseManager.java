@@ -89,10 +89,12 @@ public class DatabaseManager {
             FROM students
             WHERE LOWER(student_id) = LOWER(?)
                OR LOWER(first_name) = LOWER(?)
-               OR last_name = ?
+               OR last_name = ? 
                OR LOWER(email) = LOWER(?)
             LIMIT 1;
             """;
+            //last name = ? should be lower
+            // //limit 1 so disambiguation menu can never appear!
 
         try (Connection conn = DriverManager.getConnection(dbUrl);
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
