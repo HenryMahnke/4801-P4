@@ -69,7 +69,7 @@ public class ImageMatchService {
     }
 
     public boolean isMatchPassed(double score) {
-        return score > matchThreshold; //Issue #4 this could be an issue
+        return score >= matchThreshold; //Issue #4 this could be an issue
         // SUB-17 fix: compares against the configurable threshold instead of the constant 
         // should it be >=?
     }
