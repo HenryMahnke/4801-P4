@@ -93,7 +93,7 @@ public class ZipService {
     }
 
     private String locateReferencePhoto(String studentId) {
-        String[] extensions = {".jpg", ".jpeg", ".png", ".txt"}; //txt?
+        String[] extensions = {".jpg", ".jpeg", ".png"};
         for (String ext : extensions) {
             Path candidate = extractedStorageDir.resolve("photos").resolve(studentId + ext);
             if (Files.exists(candidate)) {
