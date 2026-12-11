@@ -118,11 +118,6 @@ public class DatabaseManager {
         } catch (SQLException e) {
             throw new RuntimeException("Error querying student records: " + e.getMessage(), e);
         }
-        // if there isn't any student by this name it returns a default student... what good does this do?
-        // probably want to return none and handle that case
-        if (results.isEmpty()) {
-            results.add(new Student("0000", "Default", "Student", "unassigned@university.edu", "GEN-000", ""));
-        }
 
         return results;
     }
