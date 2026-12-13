@@ -6,7 +6,20 @@ import java.nio.file.Files;
 import java.util.Arrays;
 
 public class ImageMatchService {
-    public static final double MATCH_THRESHOLD = 0.75;
+    // SUB-17 fix: threshold was a compile-time constant; now an instance field that
+    // can be changed at runtime (CAM-07). 0.75 stays the default.
+    public static final double DEFAULT_MATCH_THRESHOLD = 0.75;
+    private double matchThreshold = DEFAULT_MATCH_THRESHOLD;
+
+    public double getMatchThreshold() { return matchThreshold; }
+
+    /** Runtime-configurable threshold (CAM-07). Must be within [0.0, 1.0]. */
+    public void setMatchThreshold(double threshold) {
+        if (threshold < 0.0 || threshold > 1.0 || Double.isNaN(threshold)) {
+            throw new IllegalArgumentException("Threshold must be between 0.0 and 1.0");
+        }
+        this.matchThreshold = threshold;
+    }
 
     /**
      * Compares the reference image file against a provided live capture image file.
@@ -46,16 +59,18 @@ public class ImageMatchService {
                 }
             }
 
-            double rawScore = (double) matchingBytes / maxLen;
             // rounded maybe sus?
-            return Math.round(rawScore * 100.0) / 100.0;
+            // SUB-18 fix: return the raw score so the threshold check is not done on a
+            // rounded value; rounding now only happens when the score is printed.
+            return (double) matchingBytes / maxLen;
         } catch (IOException e) {
             return 0.0;
         }
     }
 
     public boolean isMatchPassed(double score) {
-        return score > MATCH_THRESHOLD; //Issue #4 this could be an issue 
+        return score > matchThreshold; //Issue #4 this could be an issue
+        // SUB-17 fix: compares against the configurable threshold instead of the constant 
         // should it be >=?
     }
 }

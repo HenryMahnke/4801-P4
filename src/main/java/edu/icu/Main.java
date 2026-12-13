@@ -40,7 +40,8 @@ public class Main {
                     running = false;
                     System.out.println("Shutting down I-C-U terminal.");
                 }
-                default -> System.out.println("Invalid option. Please enter 1-5.");
+                case "6" -> handleConfigureThreshold(scanner, matchService); // SUB-17 fix
+                default -> System.out.println("Invalid option. Please enter 1-6.");
             }
         }
         scanner.close();
@@ -53,6 +54,7 @@ public class Main {
         System.out.println("3. View All Session Logs");
         System.out.println("4. Export Flagged Evidence for OCS (ZIP)");
         System.out.println("5. Exit");
+        System.out.println("6. Configure Match Threshold"); // SUB-17 fix
     }
 
     private static void handleRosterImport(Scanner scanner, ZipService zipService) {
@@ -115,15 +117,25 @@ public class Main {
             return;
         }
 
+        // SUB-15 fix: a student already accepted in this session is privately flagged
+        // as a duplicate and routed to review instead of being accepted again (SR-VER-07)
+        if (db.hasAcceptedSubmission(selectedStudent.getStudentId())) {
+            double dupScore = matchService.computeSimilarityScore(selectedStudent.getRefImagePath(), liveImagePath);
+            int logId = db.logSubmission(selectedStudent.getStudentId(), "FLAGGED", dupScore,
+                    "Duplicate submission: student already accepted in this session", liveImagePath);
+            System.out.println("DUPLICATE -> Student already accepted. Submission flagged for review (Log #" + logId + ").");
+            return;
+        }
+
         double score = matchService.computeSimilarityScore(selectedStudent.getRefImagePath(), liveImagePath);
         System.out.printf("Computed Image Similarity Score: %.2f (Threshold: %.2f)%n",
-                score, ImageMatchService.MATCH_THRESHOLD);
+                score, matchService.getMatchThreshold()); // SUB-17 fix: show the current threshold
 
         if (matchService.isMatchPassed(score)) {
             int logId = db.logSubmission(selectedStudent.getStudentId(), "ACCEPTED", score, null, liveImagePath);
             System.out.println("VERIFICATION PASSED -> Submission ACCEPTED (Log #" + logId + ").");
         } else {
-            System.out.println("VERIFICATION FLAGGED -> Score below threshold (" + ImageMatchService.MATCH_THRESHOLD + ").");
+            System.out.println("VERIFICATION FLAGGED -> Score below threshold (" + matchService.getMatchThreshold() + ").");
             System.out.print("Do you want to perform a Manual Override? (y/n): ");
             String overrideChoice = scanner.nextLine().trim().toLowerCase();
 
@@ -138,6 +150,20 @@ public class Main {
                 int logId = db.logSubmission(selectedStudent.getStudentId(), "FLAGGED", score, "Operator declined override", liveImagePath);
                 System.out.println("SUBMISSION FLAGGED -> Logged for OCS review (Log #" + logId + ").");
             }
+        }
+    }
+
+    // SUB-17 fix: menu option 6 lets the operator change the match threshold mid-session (CAM-07)
+    private static void handleConfigureThreshold(Scanner scanner, ImageMatchService matchService) {
+        System.out.println("Current match threshold: " + matchService.getMatchThreshold());
+        System.out.print("Enter new threshold between 0.0 and 1.0 (or press Enter to keep): ");
+        String in = scanner.nextLine().trim();
+        if (in.isEmpty()) return;
+        try {
+            matchService.setMatchThreshold(Double.parseDouble(in));
+            System.out.println("Match threshold set to " + matchService.getMatchThreshold() + ".");
+        } catch (IllegalArgumentException e) {
+            System.out.println("Invalid threshold. Value unchanged.");
         }
     }
 
@@ -160,8 +186,14 @@ public class Main {
             outDir = "ocs_exports";
         }
         try {
-            String exportedFile = zipService.exportOcsPackage(outDir);
-            System.out.println("SUCCESS: Exported OCS evidence ZIP to: " + exportedFile);
+            // OCS-04 fix: export now produces one package per student
+            List<String> exported = zipService.exportOcsPackage(outDir);
+            if (exported.isEmpty()) {
+                System.out.println("No flagged or overridden submissions to export.");
+            } else {
+                System.out.println("SUCCESS: Exported " + exported.size() + " OCS evidence package(s):");
+                for (String f : exported) System.out.println("  " + f);
+            }
         } catch (Exception e) {
             System.out.println("ERROR exporting OCS package: " + e.getMessage());
         }

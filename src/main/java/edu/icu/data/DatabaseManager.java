@@ -127,6 +127,41 @@ public class DatabaseManager {
         return results;
     }
 
+    // OCS-03 fix: exact lookup by ID so the export can include the student's reference photo
+    /** Exact lookup by student ID; null if not on the roster. */
+    public Student findStudentById(String studentId) {
+        String sql = "SELECT student_id, first_name, last_name, email, section, ref_image_path FROM students WHERE student_id = ?;";
+        try (Connection conn = DriverManager.getConnection(dbUrl);
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setString(1, studentId);
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    return new Student(rs.getString("student_id"), rs.getString("first_name"),
+                            rs.getString("last_name"), rs.getString("email"),
+                            rs.getString("section"), rs.getString("ref_image_path"));
+                }
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Error querying student: " + e.getMessage(), e);
+        }
+        return null;
+    }
+
+    // SUB-15 fix: lets intake detect a student who was already accepted
+    /** True if the student already has an accepted submission (SR-VER-07). */
+    public boolean hasAcceptedSubmission(String studentId) {
+        String sql = "SELECT 1 FROM submissions WHERE student_id = ? AND status IN ('ACCEPTED','ACCEPTED_WITH_OVERRIDE') LIMIT 1;";
+        try (Connection conn = DriverManager.getConnection(dbUrl);
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setString(1, studentId);
+            try (ResultSet rs = pstmt.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Error checking prior submissions: " + e.getMessage(), e);
+        }
+    }
+
     public int logSubmission(String studentId, String status, double matchScore,
                              String overrideReason, String liveImagePath) {
         String sql = """
