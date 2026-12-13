@@ -136,8 +136,19 @@ public class Main {
             System.out.println("VERIFICATION PASSED -> Submission ACCEPTED (Log #" + logId + ").");
         } else {
             System.out.println("VERIFICATION FLAGGED -> Score below threshold (" + matchService.getMatchThreshold() + ").");
-            System.out.print("Do you want to perform a Manual Override? (y/n): ");
-            String overrideChoice = scanner.nextLine().trim().toLowerCase();
+            // System.out.print("Do you want to perform a Manual Override? (y/n): ");
+            // String overrideChoice = scanner.nextLine().trim().toLowerCase();
+
+            // SUB-06 fix: accept only y or n (case-insensitive); re-prompt otherwise.
+            String overrideChoice;
+            while (true) {
+                System.out.print("Do you want to perform a Manual Override? (y/n): ");
+                overrideChoice = scanner.nextLine().trim().toLowerCase();
+                if (overrideChoice.equals("y") || overrideChoice.equals("n")) {
+                    break;
+                }
+                System.out.println("Invalid input. Please enter 'y' or 'n'.");
+            }
 
             if (overrideChoice.equals("y")) {
                 String reason = ""; 
