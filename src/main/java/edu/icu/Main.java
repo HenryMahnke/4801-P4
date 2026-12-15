@@ -104,8 +104,8 @@ public class Main {
 
         System.out.println("Stored Reference Image: " +
                 (selectedStudent.getRefImagePath().isEmpty() ? "[NONE]" : selectedStudent.getRefImagePath()));
-        System.out.print("Enter path to live capture image file (or press Enter to skip image): ");
-        String liveImagePath = scanner.nextLine().trim();
+        // System.out.print("Enter path to live capture image file (or press Enter to skip image): ");
+        // String liveImagePath = scanner.nextLine().trim();
 
         // SUB-07 fix: keep asking for the path until it exists, the operator
         // skips the image (Enter), or the operator answers 'n' to the retry prompt.
