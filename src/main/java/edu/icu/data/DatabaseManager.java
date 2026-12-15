@@ -116,12 +116,33 @@ public class DatabaseManager {
                 student_id;
             """;
 
+        if (trimmed.isEmpty()) {
+            return results;
+        }
+
+        String escaped = trimmed
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
+        String pattern = "%" + escaped + "%";
+
         try (Connection conn = DriverManager.getConnection(dbUrl);
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            pstmt.setString(1, trimmed);
-            pstmt.setString(2, trimmed);
-            pstmt.setString(3, trimmed);
-            pstmt.setString(4, trimmed);
+            pstmt.setString(1, pattern);
+            pstmt.setString(2, pattern);
+            pstmt.setString(3, pattern);
+            pstmt.setString(4, pattern);
+            pstmt.setString(5, trimmed);
+            pstmt.setString(6, trimmed);
+            pstmt.setString(7, trimmed);
+            pstmt.setString(8, trimmed);
+
+        // try (Connection conn = DriverManager.getConnection(dbUrl);
+        //      PreparedStatement pstmt = conn.prepareStatement(sql)) {
+        //     pstmt.setString(1, trimmed);
+        //     pstmt.setString(2, trimmed);
+        //     pstmt.setString(3, trimmed);
+        //     pstmt.setString(4, trimmed);
 
             try (ResultSet rs = pstmt.executeQuery()) {
                 while (rs.next()) {
