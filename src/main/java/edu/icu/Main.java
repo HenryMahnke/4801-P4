@@ -104,18 +104,45 @@ public class Main {
 
         System.out.println("Stored Reference Image: " +
                 (selectedStudent.getRefImagePath().isEmpty() ? "[NONE]" : selectedStudent.getRefImagePath()));
-        System.out.print("Enter path to live capture image file (or press Enter to skip image): ");
-        String liveImagePath = scanner.nextLine().trim();
+        // System.out.print("Enter path to live capture image file (or press Enter to skip image): ");
+        // String liveImagePath = scanner.nextLine().trim();
 
-        if (!liveImagePath.isEmpty() && !Files.exists(Paths.get(liveImagePath))) {
-            System.out.print("Image file not found. Would you like to retry entering the path? (y/n): ");
-            String retry = scanner.nextLine().trim().toLowerCase();
-            if (retry.equals("y")) {
-                // Issue # 7, retries never work, likely a change case to add retry
-                System.out.println("Retry unavailable in current session. Exiting intake...");
+        // SUB-07 fix: keep asking for the path until it exists, the operator
+        // skips the image (Enter), or the operator answers 'n' to the retry prompt.
+        String liveImagePath;
+        while (true) {
+            System.out.print("Enter path to live capture image file (or press Enter to skip image): ");
+            liveImagePath = scanner.nextLine().trim();
+
+            if (liveImagePath.isEmpty() || Files.exists(Paths.get(liveImagePath))) {
+                break;
             }
-            return;
+
+            String retry;
+            while (true) {
+                System.out.print("Image file not found. Would you like to retry entering the path? (y/n): ");
+                retry = scanner.nextLine().trim().toLowerCase();
+                if (retry.equals("y") || retry.equals("n")) {
+                    break;
+                }
+                System.out.println("Invalid input. Please enter 'y' or 'n'.");
+            }
+
+            if (retry.equals("n")) {
+                return; // abandon intake
+            }
+            // retry == "y": loop around and prompt for the path again
         }
+
+        // if (!liveImagePath.isEmpty() && !Files.exists(Paths.get(liveImagePath))) {
+        //     System.out.print("Image file not found. Would you like to retry entering the path? (y/n): ");
+        //     String retry = scanner.nextLine().trim().toLowerCase();
+        //     if (retry.equals("y")) {
+        //         // Issue # 7, retries never work, likely a change case to add retry
+        //         System.out.println("Retry unavailable in current session. Exiting intake...");
+        //     }
+        //     return;
+        // }
 
         // SUB-15 fix: a student already accepted in this session is privately flagged
         // as a duplicate and routed to review instead of being accepted again (SR-VER-07)
@@ -136,8 +163,19 @@ public class Main {
             System.out.println("VERIFICATION PASSED -> Submission ACCEPTED (Log #" + logId + ").");
         } else {
             System.out.println("VERIFICATION FLAGGED -> Score below threshold (" + matchService.getMatchThreshold() + ").");
-            System.out.print("Do you want to perform a Manual Override? (y/n): ");
-            String overrideChoice = scanner.nextLine().trim().toLowerCase();
+            // System.out.print("Do you want to perform a Manual Override? (y/n): ");
+            // String overrideChoice = scanner.nextLine().trim().toLowerCase();
+
+            // SUB-06 fix: accept only y or n (case-insensitive); re-prompt otherwise.
+            String overrideChoice;
+            while (true) {
+                System.out.print("Do you want to perform a Manual Override? (y/n): ");
+                overrideChoice = scanner.nextLine().trim().toLowerCase();
+                if (overrideChoice.equals("y") || overrideChoice.equals("n")) {
+                    break;
+                }
+                System.out.println("Invalid input. Please enter 'y' or 'n'.");
+            }
 
             if (overrideChoice.equals("y")) {
                 String reason = ""; 

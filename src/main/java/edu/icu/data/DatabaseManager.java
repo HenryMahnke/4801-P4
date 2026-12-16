@@ -84,24 +84,65 @@ public class DatabaseManager {
         List<Student> results = new ArrayList<>();
         String trimmed = (query == null) ? "" : query.trim();
 
+        // String sql = """
+        //     SELECT student_id, first_name, last_name, email, section, ref_image_path
+        //     FROM students
+        //     WHERE LOWER(student_id) = LOWER(?)
+        //        OR LOWER(first_name) = LOWER(?)
+        //        OR last_name = ? 
+        //        OR LOWER(email) = LOWER(?)
+        //     LIMIT 1;
+        //     """;
+        //     //last name = ? should be lower
+        //     // //limit 1 so disambiguation menu can never appear!
+        
+        // SUB-09/SUB-11: no LIMIT, so every match is returned and Main can offer disambiguation.
+        // SUB-10: every column is compared with LOWER() (last name was case-sensitive).
+        // SUB-21: substring match (LIKE '%...%') instead of exact equality.
+        // Exact matches sort first so a full ID/name/email still lists at the top.
         String sql = """
             SELECT student_id, first_name, last_name, email, section, ref_image_path
             FROM students
-            WHERE LOWER(student_id) = LOWER(?)
-               OR LOWER(first_name) = LOWER(?)
-               OR last_name = ? 
-               OR LOWER(email) = LOWER(?)
-            LIMIT 1;
+            WHERE LOWER(student_id) LIKE ? ESCAPE '\\'
+               OR LOWER(first_name) LIKE ? ESCAPE '\\'
+               OR LOWER(last_name) LIKE ? ESCAPE '\\'
+               OR LOWER(email) LIKE ? ESCAPE '\\'
+            ORDER BY
+                CASE WHEN LOWER(student_id) = LOWER(?)
+                       OR LOWER(first_name) = LOWER(?)
+                       OR LOWER(last_name) = LOWER(?)
+                       OR LOWER(email) = LOWER(?)
+                     THEN 0 ELSE 1 END,
+                student_id;
             """;
-            //last name = ? should be lower
-            // //limit 1 so disambiguation menu can never appear!
+
+        if (trimmed.isEmpty()) {
+            return results;
+        }
+
+        String escaped = trimmed
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
+        String pattern = "%" + escaped + "%";
 
         try (Connection conn = DriverManager.getConnection(dbUrl);
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            pstmt.setString(1, trimmed);
-            pstmt.setString(2, trimmed);
-            pstmt.setString(3, trimmed);
-            pstmt.setString(4, trimmed);
+            pstmt.setString(1, pattern);
+            pstmt.setString(2, pattern);
+            pstmt.setString(3, pattern);
+            pstmt.setString(4, pattern);
+            pstmt.setString(5, trimmed);
+            pstmt.setString(6, trimmed);
+            pstmt.setString(7, trimmed);
+            pstmt.setString(8, trimmed);
+
+        // try (Connection conn = DriverManager.getConnection(dbUrl);
+        //      PreparedStatement pstmt = conn.prepareStatement(sql)) {
+        //     pstmt.setString(1, trimmed);
+        //     pstmt.setString(2, trimmed);
+        //     pstmt.setString(3, trimmed);
+        //     pstmt.setString(4, trimmed);
 
             try (ResultSet rs = pstmt.executeQuery()) {
                 while (rs.next()) {
