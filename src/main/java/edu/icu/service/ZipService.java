@@ -9,7 +9,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
@@ -106,36 +109,80 @@ public class ZipService {
     /**
      * Exports all FLAGGED and ACCEPTED_WITH_OVERRIDE submissions + evidence files into an OCS ZIP package.
      */
-    public String exportOcsPackage(String outputDir) throws IOException {
+    // OCS-04 fix: returns one ZIP per student instead of a single combined ZIP (SR-LOG-06/07)
+    public List<String> exportOcsPackage(String outputDir) throws IOException {
         //this doesn't return any evidence... just the log. Should it also show the inputs/pictures
         List<Submission> flaggedList = db.getFlaggedOrOverriddenSubmissions();
         Path outFolder = Paths.get(outputDir.trim());
         Files.createDirectories(outFolder);
 
         String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
-        Path exportZipPath = outFolder.resolve("OCS_Evidence_Export_" + timestamp + ".zip");
 
-        try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(exportZipPath.toFile()))) {
-            StringBuilder reportCsv = new StringBuilder();
-            // header line
-            reportCsv.append("log_id,student_id,status,match_score,override_reason,timestamp\n");
-
-            int startIndex = (flaggedList.size() > 1) ? 1 : 0; // Issue #2 this is an issue
-
-            for (int i = startIndex; i < flaggedList.size(); i++) {
-                Submission sub = flaggedList.get(i);
-                reportCsv.append(String.format("%d,%s,%s,%.2f,,%s\n",
-                        sub.getId(), sub.getStudentId(), sub.getStatus(),
-                        sub.getMatchScore(), sub.getTimestamp()));
-            }
-            //Issue: override just doesn't print, 
-
-            ZipEntry reportEntry = new ZipEntry("ocs_flagged_report.csv");
-            zos.putNextEntry(reportEntry);
-            zos.write(reportCsv.toString().getBytes(StandardCharsets.UTF_8));
-            zos.closeEntry();
+        // OCS-04 fix: group submissions by student so each package holds only one student's data
+        Map<String, List<Submission>> byStudent = new LinkedHashMap<>();
+        // OCS-01 fix: iterate from index 0 so the first record is no longer skipped
+        for (Submission sub : flaggedList) {
+            byStudent.computeIfAbsent(sub.getStudentId(), k -> new ArrayList<>()).add(sub);
         }
 
-        return exportZipPath.toAbsolutePath().toString();
+        List<String> exported = new ArrayList<>();
+        for (Map.Entry<String, List<Submission>> e : byStudent.entrySet()) {
+            String studentId = e.getKey();
+            Path exportZipPath = outFolder.resolve("OCS_Evidence_" + studentId + "_" + timestamp + ".zip");
+
+            try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(exportZipPath.toFile()))) {
+                StringBuilder reportCsv = new StringBuilder();
+                // header line
+                reportCsv.append("log_id,student_id,status,match_score,override_reason,timestamp\n");
+
+                for (Submission sub : e.getValue()) {
+                    //Issue: override just doesn't print,
+                    // OCS-02 fix: the override reason is now written to its column (quoted if needed)
+                    reportCsv.append(String.format("%d,%s,%s,%.2f,%s,%s\n",
+                            sub.getId(), csvField(sub.getStudentId()), csvField(sub.getStatus()),
+                            sub.getMatchScore(), csvField(sub.getOverrideReason()),
+                            csvField(sub.getTimestamp())));
+                    // OCS-03 fix: include the live-capture image for this submission
+                    addFileIfPresent(zos, sub.getLiveImagePath(), "evidence/log_" + sub.getId() + "_live");
+                }
+
+                // OCS-03 fix: include the student's stored reference photo
+                Student s = db.findStudentById(studentId);
+                if (s != null) {
+                    addFileIfPresent(zos, s.getRefImagePath(), "evidence/" + studentId + "_reference");
+                }
+
+                ZipEntry reportEntry = new ZipEntry("ocs_flagged_report.csv");
+                zos.putNextEntry(reportEntry);
+                zos.write(reportCsv.toString().getBytes(StandardCharsets.UTF_8));
+                zos.closeEntry();
+            }
+            exported.add(exportZipPath.toAbsolutePath().toString());
+        }
+
+        return exported;
+    }
+
+    // OCS-03 fix: helper that copies an evidence file into the ZIP if it exists
+    private static void addFileIfPresent(ZipOutputStream zos, String path, String baseName) throws IOException {
+        if (path == null || path.isBlank()) return;
+        Path p = Paths.get(path.trim());
+        if (!Files.isRegularFile(p)) return;
+        String name = p.getFileName().toString();
+        int dot = name.lastIndexOf('.');
+        String ext = dot >= 0 ? name.substring(dot) : "";
+        zos.putNextEntry(new ZipEntry(baseName + ext));
+        Files.copy(p, zos);
+        zos.closeEntry();
+    }
+
+    // OCS-02 fix: helper so a reason containing a comma doesn't break the CSV
+    /** Quotes a CSV field if it contains a comma, quote or newline. */
+    private static String csvField(String v) {
+        if (v == null) return "";
+        if (v.contains(",") || v.contains("\"") || v.contains("\n")) {
+            return "\"" + v.replace("\"", "\"\"") + "\"";
+        }
+        return v;
     }
 }
