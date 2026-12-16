@@ -140,9 +140,15 @@ public class Main {
             String overrideChoice = scanner.nextLine().trim().toLowerCase();
 
             if (overrideChoice.equals("y")) {
-                System.out.print("Enter mandatory override justification reason: ");
-                String reason = scanner.nextLine().trim();
-                // Issue #5 you can just enter nothing but it's supposed to be mandatory
+                String reason = ""; 
+                while (reason.length() == 0){
+                    System.out.print("Enter mandatory override justification reason: ");
+                    reason = scanner.nextLine().trim();
+                    if (reason.length() == 0){
+                        System.out.println("Reason cannot be empty");
+                    }
+                } //should there be a way to exit once you've commited to y in future?
+                
                 int logId = db.logSubmission(selectedStudent.getStudentId(), "ACCEPTED_WITH_OVERRIDE", score, reason, liveImagePath);
                 System.out.println("OVERRIDE LOGGED -> Submission ACCEPTED_WITH_OVERRIDE (Log #" + logId + ").");
             } else {

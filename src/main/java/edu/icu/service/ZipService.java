@@ -71,7 +71,7 @@ public class ZipService {
         List<String> lines = Files.readAllLines(csvFile, StandardCharsets.UTF_8);
         for (int i = 0; i < lines.size(); i++) {
             String line = lines.get(i).trim();
-            if (line.isEmpty() || i <= 1) { //this should be <=0
+            if (line.isEmpty() || i <= 0) { //this should be <=0
                 continue;
             }
 
@@ -84,7 +84,7 @@ public class ZipService {
             String firstName = parts[1].trim();
             String lastName = parts[2].trim();
             String email = parts[3].trim();
-            String section = ""; //Issue #3 section is not implemented?
+            String section = parts[4].trim(); //Issue #3 section is not implemented?
 
             String refPhotoPath = locateReferencePhoto(studentId);
             Student student = new Student(studentId, firstName, lastName, email, section, refPhotoPath);
@@ -96,7 +96,7 @@ public class ZipService {
     }
 
     private String locateReferencePhoto(String studentId) {
-        String[] extensions = {".jpg", ".jpeg", ".png", ".txt"}; //txt?
+        String[] extensions = {".jpg", ".jpeg", ".png"};
         for (String ext : extensions) {
             Path candidate = extractedStorageDir.resolve("photos").resolve(studentId + ext);
             if (Files.exists(candidate)) {
